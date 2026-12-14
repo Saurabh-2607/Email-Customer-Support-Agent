@@ -18,8 +18,6 @@ An autonomous AI customer support agent built with **FastAPI**, **PydanticAI**, 
 - **Admin Dashboard (`dashboard/`)**: Vite + React + TypeScript + shadcn/ui app for viewing events, reading ticket threads, triggering manual inbox polls, and editing knowledge base entries.
 - **Evals (`evals/`)**: `pydantic_evals` suite with 18 golden emails to verify section classification and action decisions.
 
----
-
 ## 1. Prerequisites
 
 - Python **3.13+** and [`uv`](https://docs.astral.sh/uv/)
@@ -28,8 +26,6 @@ An autonomous AI customer support agent built with **FastAPI**, **PydanticAI**, 
 - An **Anthropic** account and API key
 - A **Google** account (for the support Gmail inbox + Google Cloud Console)
 - Docker & Docker Compose (for VPS deployment)
-
----
 
 ## 2. Clone & Install Dependencies
 
@@ -44,8 +40,6 @@ uv sync
 cd dashboard && npm install && cd ..
 ```
 
----
-
 ## 3. Environment File
 
 Copy `.env.example` to `.env`:
@@ -56,8 +50,6 @@ chmod 600 .env
 ```
 
 You will fill in the values across the next steps. Keep `POLL_INTERVAL_SECONDS=30` while testing locally and `600` (10 minutes) in production.
-
----
 
 ## 4. Gmail API & Refresh Token Setup
 
@@ -107,8 +99,6 @@ uv run python scripts/get_refresh_token.py
 uv run python -m scripts.gmail_check
 ```
 
----
-
 ## 5. Supabase Database & Knowledge Base Setup
 
 ### 5.1 Create Project & Push Migrations
@@ -137,8 +127,6 @@ uv run python -m scripts.seed_knowledge_base
 
 *(Once the Admin Dashboard is running, edit knowledge base entries in the dashboard UI rather than re-running the seed script, which overwrites dashboard edits.)*
 
----
-
 ## 6. Anthropic API Key & Dashboard Password
 
 In `.env`, set:
@@ -153,30 +141,53 @@ grep -c '=$' .env
 # Should output 0
 ```
 
----
+## 7. Running the App
 
-## 7. Running Locally
+You can run the agent either **locally** (three terminals for hot-reload during development) or with **Docker Compose** (both locally and on a VPS).
+
+### Option A: Local Setup
 
 Open three terminals:
 
-**Terminal 1 — FastAPI backend:**
+**Terminal 1: FastAPI backend**
 ```bash
 uv run fastapi dev app/main.py
 ```
 
-**Terminal 2 — Email poller:**
+**Terminal 2: Email poller**
 ```bash
 uv run watchfiles "python -m app.poller" app .env
 ```
 
-**Terminal 3 — React dashboard (dev mode with `/api` proxy to `127.0.0.1:8000`):**
+**Terminal 3: React dashboard (dev mode with `/api` proxy to `127.0.0.1:8000`)**
 ```bash
 cd dashboard && npm run dev
 ```
 
 Open the URL Vite prints (typically `http://localhost:5173`) and log in with `DASHBOARD_USERNAME` and `DASHBOARD_PASSWORD`.
 
----
+### Option B: Docker Compose (Local or VPS)
+
+The `Dockerfile` uses a multi-stage build: Node 22 builds `dashboard/dist`, and Python 3.13-slim runs both `api` and `poller` via `docker-compose.yml`.
+
+1. Stop any local poller first so two pollers do not answer the same inbox.
+2. Build and start both services:
+   ```bash
+   docker compose up -d --build
+   docker compose ps
+   ```
+   - `api` binds to `127.0.0.1:8080:8080`.
+   - `poller` runs `python -m app.poller` in the background.
+3. View logs:
+   ```bash
+   docker compose logs -f poller
+   ```
+4. Open the Admin Dashboard:
+   - **If running Docker locally:** open `http://localhost:8080` in your browser.
+   - **If running Docker on a VPS:** open an SSH tunnel from your laptop and then visit `http://localhost:8080`:
+     ```bash
+     ssh -L 8080:localhost:8080 deploy@<VPS_IPV4>
+     ```
 
 ## 8. Running Evaluations
 
@@ -186,11 +197,9 @@ Test the AI classification and action pipeline against the 18 golden emails in `
 uv run python -m evals.run_evals
 ```
 
----
+## 9. VPS Setup & Security (Optional)
 
-## 9. Production Deployment (Docker + VPS)
-
-The `Dockerfile` uses a multi-stage build: Node 22 builds `dashboard/dist`, and Python 3.13-slim runs both `api` and `poller` via `docker-compose.yml`.
+If you are deploying to a remote VPS:
 
 ### 9.1 Server Setup & Deploy Key
 On your VPS:
@@ -236,8 +245,6 @@ From your laptop:
 ssh -L 8080:localhost:8080 deploy@<VPS_IPV4>
 ```
 Keep the terminal open and visit `http://localhost:8080` in your browser. Traffic is encrypted over SSH, and the dashboard login provides a second lock.
-
----
 
 ## 10. Customizing for Your Own Business (Real-World Use)
 

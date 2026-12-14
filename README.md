@@ -18,6 +18,36 @@ An autonomous AI customer support agent built with **FastAPI**, **PydanticAI**, 
 - **Admin Dashboard (`dashboard/`)**: Vite + React + TypeScript + shadcn/ui app for viewing events, reading ticket threads, triggering manual inbox polls, and editing knowledge base entries.
 - **Evals (`evals/`)**: `pydantic_evals` suite with 18 golden emails to verify section classification and action decisions.
 
+## Customizing for Your Own Business (Real-World Use)
+
+To adapt this system for your own company or agency, follow these steps:
+
+1. **Update the Knowledge Base (`knowledge_base/`):**
+   - Edit or replace the `.md` files in `knowledge_base/`. Each file is one section, and each `## Heading` becomes one row in Supabase.
+   - Keep `brand-and-tone.md` (your voice, sign-off, and hard rules) and `escalation-rules.md` (when a human takes over).
+   - Re-seed Supabase after editing the files:
+     ```bash
+     uv run python -m scripts.seed_knowledge_base
+     ```
+   - Once live, you can edit entries directly in the **Knowledge base** tab of the Admin Dashboard without re-seeding.
+
+2. **Update the AI Pipeline (`app/ai/`):**
+   - `app/ai/schemas.py`: Update `Section` literals to match your `knowledge_base/` filenames, and adjust `Issue` fields for the problems your business handles.
+   - `app/ai/classifier.py`: Update `INSTRUCTIONS` with your business description, section descriptions, and sign-off.
+   - `app/ai/agent.py`: Update `INSTRUCTIONS` with your business context and what details the agent should ask for.
+   - `app/ai/rules.py`: Update `resolve_issue` and `next_step` with your deterministic business rules (e.g., warranty windows, escalation triggers).
+
+3. **Update Branding:**
+   - `app/gmail.py`: Update the outgoing sender role label in `format_thread`.
+   - `dashboard/src/pages/login.tsx` and `dashboard/src/App.tsx`: Update the dashboard title.
+
+4. **Update & Run Evals (`evals/`):**
+   - Replace the cases in `evals/golden_emails.py` with realistic emails for your own business.
+   - Run `uv run python -m evals.run_evals` after every prompt or knowledge base change before deploying.
+
+5. **Publish Your Google OAuth App (Recommended for Production):**
+   - In Google Cloud Console (**Google Auth platform -> Audience**), publish the app instead of leaving it in **Testing** mode so your `GOOGLE_REFRESH_TOKEN` does not expire every 7 days.
+
 ## 1. Prerequisites
 
 - Python **3.13+** and [`uv`](https://docs.astral.sh/uv/)
@@ -245,33 +275,3 @@ From your laptop:
 ssh -L 8080:localhost:8080 deploy@<VPS_IPV4>
 ```
 Keep the terminal open and visit `http://localhost:8080` in your browser. Traffic is encrypted over SSH, and the dashboard login provides a second lock.
-
-## 10. Customizing for Your Own Business (Real-World Use)
-
-To adapt this system for your own company or agency, follow these steps:
-
-1. **Update the Knowledge Base (`knowledge_base/`):**
-   - Edit or replace the `.md` files in `knowledge_base/`. Each file is one section, and each `## Heading` becomes one row in Supabase.
-   - Keep `brand-and-tone.md` (your voice, sign-off, and hard rules) and `escalation-rules.md` (when a human takes over).
-   - Re-seed Supabase after editing the files:
-     ```bash
-     uv run python -m scripts.seed_knowledge_base
-     ```
-   - Once live, you can edit entries directly in the **Knowledge base** tab of the Admin Dashboard without re-seeding.
-
-2. **Update the AI Pipeline (`app/ai/`):**
-   - `app/ai/schemas.py`: Update `Section` literals to match your `knowledge_base/` filenames, and adjust `Issue` fields for the problems your business handles.
-   - `app/ai/classifier.py`: Update `INSTRUCTIONS` with your business description, section descriptions, and sign-off.
-   - `app/ai/agent.py`: Update `INSTRUCTIONS` with your business context and what details the agent should ask for.
-   - `app/ai/rules.py`: Update `resolve_issue` and `next_step` with your deterministic business rules (e.g., warranty windows, escalation triggers).
-
-3. **Update Branding:**
-   - `app/gmail.py`: Update the outgoing sender role label in `format_thread`.
-   - `dashboard/src/pages/login.tsx` and `dashboard/src/App.tsx`: Update the dashboard title.
-
-4. **Update & Run Evals (`evals/`):**
-   - Replace the cases in `evals/golden_emails.py` with realistic emails for your own business.
-   - Run `uv run python -m evals.run_evals` after every prompt or knowledge base change before deploying.
-
-5. **Publish Your Google OAuth App (Recommended for Production):**
-   - In Google Cloud Console (**Google Auth platform -> Audience**), publish the app instead of leaving it in **Testing** mode so your `GOOGLE_REFRESH_TOKEN` does not expire every 7 days.
